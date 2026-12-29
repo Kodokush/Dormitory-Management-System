@@ -1,0 +1,2 @@
+#pragma once
+inline constexpr auto appVersion = "@PROJECT_VERSION@";

@@ -1,0 +1,10 @@
+build*/
+out/
+.vs/
+.qtcreator/
+*.user
+*.sqlite*
+*.accdb
+*.exe
+*.dll
+*.zip
