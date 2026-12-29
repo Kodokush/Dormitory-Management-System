@@ -17,6 +17,29 @@ PrintTable PrintTable::snapshot(const QAbstractItemModel &model, QString title, 
     return result;
 }
 
+QByteArray PrintTable::csv() const
+{
+    QByteArray data = "\xEF\xBB\xBF";
+    auto append = [&](const QStringList &fields) {
+        QStringList quoted;
+        for (auto value : fields)
+        {
+            // Keep spreadsheet readers from evaluating user-entered formulas.
+            const auto trimmed = value.trimmed();
+            if ((!trimmed.isEmpty() && QStringLiteral("=+-@").contains(trimmed.front()))
+                || value.startsWith('\t') || value.startsWith('\r') || value.startsWith('\n'))
+                value.prepend('\'');
+            value.replace("\"", "\"\"");
+            quoted << "\"" + value + "\"";
+        }
+        data += quoted.join(',').toUtf8() + "\r\n";
+    };
+    append(columns);
+    for (const auto &row : rows)
+        append(row);
+    return data;
+}
+
 static QStringList wrap(QString text, const QFont &font, int width)
 {
     QStringList parts;
@@ -197,6 +220,24 @@ void PrintTable::preview(QWidget *parent) const
     action("Zoom in", [&] { view->zoomIn(); });
     action("Fit page", [&] { view->fitInView(); });
     bar->addStretch();
+    action("Export CSV", [&] {
+        QFileDialog picker(&dialog, "Export CSV", QString(), "CSV files (*.csv)");
+        picker.setAcceptMode(QFileDialog::AcceptSave);
+        picker.setDefaultSuffix("csv");
+        picker.selectFile("records.csv");
+        if (!picker.exec())
+            return;
+        const auto path = picker.selectedFiles().first();
+        if (!path.endsWith(".csv", Qt::CaseInsensitive))
+        {
+            QMessageBox::warning(&dialog, "Export failed", "Choose a filename ending in .csv.");
+            return;
+        }
+        QSaveFile file(path);
+        const auto data = csv();
+        if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
+            QMessageBox::warning(&dialog, "Export failed", file.errorString());
+    });
     action("Export PDF", [&] {
         auto selected = QFileDialog::getSaveFileName(&dialog, "Export PDF", title + ".pdf", "PDF files (*.pdf)",
                                                      nullptr, QFileDialog::DontConfirmOverwrite);

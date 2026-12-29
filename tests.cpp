@@ -1069,6 +1069,16 @@ class Workflow : public QObject
         QCOMPARE(filtered.rows.first().at(1), QString("A-101"));
         QVERIFY(!filtered.exportPdf(temp.path() + "/missing/test.pdf"));
     }
+    void spreadsheetExport()
+    {
+        PrintTable table;
+        table.columns = QStringList{"Name", "Notes"};
+        table.rows.append(QStringList{"A, B", "a\"b\nc"});
+        table.rows.append(QStringList{"  =1+1", "@test"});
+        QCOMPARE(table.csv(), QByteArray("\xEF\xBB\xBF\"Name\",\"Notes\"\r\n"
+                                         "\"A, B\",\"a\"\"b\nc\"\r\n"
+                                         "\"'  =1+1\",\"'@test\"\r\n"));
+    }
     void pdfDestination()
     {
         QTemporaryDir dir;

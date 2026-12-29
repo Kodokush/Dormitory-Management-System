@@ -1,0 +1,17 @@
+Dormitory Manager 0.9.1 for Windows x64
+
+Extract the entire ZIP before starting Demo.cmd. The demo uses fictional
+records in memory. Start Dormitory.exe for persistent local storage.
+The app stores unencrypted files under your Windows account. Use fictional
+data only. Removing the application leaves the local database in place.
+
+This package uses dynamically linked Qt 6.8.3 libraries from The Qt Company
+and contributors under the GNU LGPL version 3. You may replace the Qt DLLs
+with compatible modified versions and debug such changes.
+Qt source and third-party notices:
+https://download.qt.io/archive/qt/6.8/6.8.3/submodules/qtbase-everywhere-src-6.8.3.tar.xz
+https://doc.qt.io/qt-6.8/qtcore-attribution.html
+https://doc.qt.io/qt-6.8/qtgui-attribution.html
+https://doc.qt.io/qt-6.8/qtsql-attribution.html
+https://www.gnu.org/licenses/lgpl-3.0.txt
+https://www.gnu.org/licenses/gpl-3.0.txt

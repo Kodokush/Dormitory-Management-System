@@ -51,6 +51,8 @@ int main(int argc, char **argv)
                 check.start(15000);
             }
             window->show();
+            if (demo && app.arguments().contains("--smoke-test"))
+                QTimer::singleShot(300, &app, &QCoreApplication::quit);
             auto connection = QObject::connect(&app, &QGuiApplication::lastWindowClosed, &app, &QCoreApplication::quit);
             app.exec();
             QObject::disconnect(connection);

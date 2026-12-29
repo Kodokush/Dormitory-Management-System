@@ -23,6 +23,36 @@ jobs:
       - run: cmake -S . -B build -A x64
       - run: cmake --build build --config Release --parallel 2
       - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package Windows x64 and check the deployed demo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory build/package
+          Copy-Item build/Release/Dormitory.exe,Demo.cmd,WINDOWS.txt build/package
+          windeployqt --release --no-translations --no-compiler-runtime --no-opengl-sw --no-system-d3d-compiler build/package/Dormitory.exe
+          if ($LASTEXITCODE) { throw 'Qt deployment failed' }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$crt) { throw 'Missing MSVC runtime' }
+          Copy-Item "$($crt.FullName)\*.dll" build/package
+          foreach ($license in 'lgpl-3.0','gpl-3.0') {
+            Invoke-WebRequest "https://www.gnu.org/licenses/$license.txt" -OutFile "build/package/$license.txt"
+          }
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:QT_PLUGIN_PATH -ErrorAction SilentlyContinue
+          $demo = Start-Process build/package/Dormitory.exe -ArgumentList '--demo','--smoke-test' -PassThru
+          if (!$demo.WaitForExit(30000) -or $demo.ExitCode -ne 0) { throw 'Demo failed' }
+          Compress-Archive build/package/* build/Dormitory-0.9.1-Windows-x64.zip
+      - name: Build per-user installer
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" setup.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            build/Dormitory-*-Windows-x64.zip
+            build/Dormitory-*-Windows-x64-Setup.exe
+          if-no-files-found: error
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows]
@@ -33,10 +63,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Publish tested source release
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: dist
+      - name: Publish tested release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(awk '/^project\(Dormitory VERSION / {print $3}' CMakeLists.txt)
           test -n "$version" && test "$GITHUB_REF_NAME" = "v$version" || exit 1
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Dormitory Manager $version" --notes-file RELEASE.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Dormitory Manager $version" --notes-file RELEASE.md dist/*.zip dist/*.exe

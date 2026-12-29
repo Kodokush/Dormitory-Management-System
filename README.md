@@ -4,6 +4,20 @@ An English desktop application for small student residences. This is a new C++17
 
 ![Dashboard with fictional occupancy and payment data](docs/dashboard.png)
 
+## Try it on Windows
+
+[Download the latest release](https://github.com/Kodokush/Dormitory-Management-System/releases/latest)
+or [build from source](#build-and-test).
+
+Choose the x64 installer and open **Demo** from the Start menu, or extract
+the entire ZIP and run **Demo.cmd**. No administrator account is required.
+Use fictional records only. The regular executable stores data locally
+outside the installation directory, including when launched from the ZIP.
+
+To export a filtered list, open **Print / PDF** and choose **Export CSV**.
+In Excel, import the file as UTF-8 with a comma delimiter. Cells starting
+with formula characters are prefixed with an apostrophe for spreadsheet safety.
+
 ## Two-minute demo
 
 Run `Dormitory.exe --demo` on Windows or `./Dormitory --demo` on Linux.
